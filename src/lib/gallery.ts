@@ -27,6 +27,7 @@ export interface StoredDesignMetadata {
   description: string;
   featured: boolean;
   createdAt: string;
+  updatedAt?: string;
   contentType?: string;
 }
 
@@ -186,7 +187,9 @@ export async function listGalleryDesigns(): Promise<DesignItem[]> {
 
     return docs.map((doc) => ({
       ...doc,
-      imageUrl: `/api/images/${encodeURIComponent(doc.filename)}`,
+      imageUrl: `/api/images/${encodeURIComponent(doc.filename)}?v=${encodeURIComponent(
+        doc.updatedAt || doc.createdAt
+      )}`,
       source: "mongodb",
     }));
   }
@@ -213,7 +216,9 @@ export async function listGalleryDesigns(): Promise<DesignItem[]> {
     if (!imageFileSet.has(meta.filename)) continue;
     combined.push({
       ...meta,
-      imageUrl: `/api/images/${encodeURIComponent(meta.filename)}`,
+      imageUrl: `/api/images/${encodeURIComponent(meta.filename)}?v=${encodeURIComponent(
+        meta.updatedAt || meta.createdAt
+      )}`,
       source: "gallery",
     });
   }
@@ -339,52 +344,153 @@ export async function updateDesignMetadata(params: {
   category: DesignCategory;
   priceLabel?: string;
   description?: string;
-}): Promise<void> {
+  buffer?: Buffer;
+  originalName?: string;
+  contentType?: string;
+}): Promise<DesignItem | null> {
+  const now = new Date().toISOString();
+
   if (isMongoConfigured()) {
     const db = await getDatabase();
+    const existingDoc = await db
+      .collection<StoredDesignMetadata>("designs")
+      .findOne({ filename: params.filename }, { projection: { _id: 0 } });
+
+    if (!existingDoc) {
+      return null;
+    }
+
+    let nextFilename = existingDoc.filename;
+    let nextContentType = existingDoc.contentType;
+
+    if (params.buffer && params.originalName) {
+      const sanitized = sanitizeFilename(params.originalName);
+      const ext = path.extname(sanitized).toLowerCase();
+      const stem = sanitized.slice(0, sanitized.length - ext.length) || "design";
+      nextFilename = `${stem}-${Date.now()}${ext}`;
+      nextContentType = params.contentType || getMimeTypeForFilename(nextFilename);
+
+      await db.collection("design_images").insertOne({
+        filename: nextFilename,
+        contentType: nextContentType,
+        size: params.buffer.length,
+        data: new Binary(params.buffer),
+        createdAt: now,
+      });
+
+      if (nextFilename !== existingDoc.filename) {
+        await db
+          .collection("design_images")
+          .deleteOne({ filename: existingDoc.filename });
+      }
+    }
+
     const updateFields: Partial<StoredDesignMetadata> = {
+      filename: nextFilename,
       category: params.category,
+      updatedAt: now,
+      ...(nextContentType ? { contentType: nextContentType } : {}),
     };
-    if (params.title) updateFields.title = params.title.trim();
-    if (params.priceLabel) updateFields.priceLabel = params.priceLabel.trim();
-    if (params.description) updateFields.description = params.description.trim();
+    if (params.title !== undefined && params.title.trim()) {
+      updateFields.title = params.title.trim();
+    }
+    if (params.priceLabel !== undefined) {
+      updateFields.priceLabel = params.priceLabel.trim() || "Made with Love";
+    }
+    if (params.description !== undefined) {
+      updateFields.description = params.description.trim();
+    }
 
     await db
       .collection("designs")
       .updateOne({ filename: params.filename }, { $set: updateFields });
-    return;
+
+    const updated: StoredDesignMetadata = {
+      ...existingDoc,
+      ...updateFields,
+    };
+
+    return {
+      ...updated,
+      imageUrl: `/api/images/${encodeURIComponent(updated.filename)}?v=${encodeURIComponent(
+        updated.updatedAt || updated.createdAt
+      )}`,
+      source: "mongodb",
+    };
+  }
+
+  let nextFilename = params.filename;
+  if (params.buffer && params.originalName) {
+    await fs.mkdir(IMAGES_DIR, { recursive: true });
+    const sanitized = sanitizeFilename(params.originalName);
+    const ext = path.extname(sanitized).toLowerCase();
+    const stem = sanitized.slice(0, sanitized.length - ext.length) || "design";
+    nextFilename = `${stem}-${Date.now()}${ext}`;
+
+    await fs.writeFile(path.join(IMAGES_DIR, nextFilename), params.buffer);
+    if (nextFilename !== params.filename) {
+      const resolvedDir = path.resolve(IMAGES_DIR);
+      const oldPath = path.resolve(IMAGES_DIR, params.filename);
+      if (oldPath.startsWith(resolvedDir + path.sep)) {
+        await fs.unlink(oldPath).catch(() => null);
+      }
+    }
   }
 
   const existing = await readGalleryMetadata();
   const idx = existing.findIndex((item) => item.filename === params.filename);
+  let updatedMeta: StoredDesignMetadata;
 
   if (idx >= 0) {
-    existing[idx] = {
+    updatedMeta = {
       ...existing[idx],
-      title: String(params.title || existing[idx].title).trim(),
+      filename: nextFilename,
+      title:
+        params.title !== undefined && params.title.trim()
+          ? params.title.trim()
+          : existing[idx].title,
       category: params.category,
-      priceLabel: String(params.priceLabel || existing[idx].priceLabel).trim(),
-      description: String(
-        params.description || existing[idx].description
-      ).trim(),
+      priceLabel:
+        params.priceLabel !== undefined
+          ? params.priceLabel.trim() || "Made with Love"
+          : existing[idx].priceLabel,
+      description:
+        params.description !== undefined
+          ? params.description.trim()
+          : existing[idx].description,
+      updatedAt: now,
+      ...(params.contentType ? { contentType: params.contentType } : {}),
     };
+    existing[idx] = updatedMeta;
   } else {
-    existing.unshift({
-      id: `${params.filename.replace(/\.[^.]+$/, "")}-${Date.now()}`,
-      filename: params.filename,
-      title: String(params.title || params.filename).trim(),
+    updatedMeta = {
+      id: `${nextFilename.replace(/\.[^.]+$/, "")}-${Date.now()}`,
+      filename: nextFilename,
+      title: String(params.title || nextFilename).trim(),
       category: params.category,
-      priceLabel: String(params.priceLabel || "Made with Love").trim(),
-      description: String(
-        params.description ||
-          "Handcrafted with love. Message us to order or customize!"
-      ).trim(),
+      priceLabel:
+        params.priceLabel !== undefined
+          ? params.priceLabel.trim() || "Made with Love"
+          : "Made with Love",
+      description:
+        params.description !== undefined
+          ? params.description.trim()
+          : "Handcrafted with love. Message us to order or customize!",
       featured: true,
-      createdAt: new Date().toISOString(),
-    });
+      createdAt: now,
+      updatedAt: now,
+    };
+    existing.unshift(updatedMeta);
   }
 
   await writeGalleryMetadata(existing);
+  return {
+    ...updatedMeta,
+    imageUrl: `/api/images/${encodeURIComponent(updatedMeta.filename)}?v=${encodeURIComponent(
+      updatedMeta.updatedAt || updatedMeta.createdAt
+    )}`,
+    source: "gallery",
+  };
 }
 
 export async function deleteDesign(filename: string): Promise<void> {

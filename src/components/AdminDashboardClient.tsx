@@ -132,6 +132,9 @@ export default function AdminDashboardClient({
   const [editCategory, setEditCategory] = useState<DesignCategory>("Purse");
   const [editPriceLabel, setEditPriceLabel] = useState("");
   const [editDescription, setEditDescription] = useState("");
+  const [editFile, setEditFile] = useState<File | null>(null);
+  const [editPreviewUrl, setEditPreviewUrl] = useState("");
+  const [editError, setEditError] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
 
   const handleFileChange = (selected: File | null) => {
@@ -263,7 +266,19 @@ export default function AdminDashboardClient({
     }
   };
 
+  const closeEditModal = () => {
+    if (editPreviewUrl) URL.revokeObjectURL(editPreviewUrl);
+    setEditPreviewUrl("");
+    setEditFile(null);
+    setEditError("");
+    setEditingItem(null);
+  };
+
   const openEditModal = (design: DesignItem) => {
+    if (editPreviewUrl) URL.revokeObjectURL(editPreviewUrl);
+    setEditPreviewUrl("");
+    setEditFile(null);
+    setEditError("");
     setEditingItem(design);
     setEditTitle(design.title);
     setEditCategory(design.category);
@@ -271,27 +286,63 @@ export default function AdminDashboardClient({
     setEditDescription(design.description);
   };
 
+  const handleEditFileChange = (selected: File | null) => {
+    if (editPreviewUrl) URL.revokeObjectURL(editPreviewUrl);
+    setEditFile(selected);
+    setEditError("");
+    setEditPreviewUrl(selected ? URL.createObjectURL(selected) : "");
+  };
+
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingItem) return;
     setSavingEdit(true);
+    setEditError("");
 
     try {
-      const res = await fetch("/api/gallery", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          filename: editingItem.filename,
-          title: editTitle,
-          category: editCategory,
-          priceLabel: editPriceLabel,
-          description: editDescription,
-        }),
-      });
-      if (res.ok) {
-        await refreshDesigns();
-        setEditingItem(null);
+      let res: Response;
+      if (editFile) {
+        const optimizedFile = await optimizeImageForUpload(editFile);
+        const formData = new FormData();
+        formData.append("filename", editingItem.filename);
+        formData.append("title", editTitle);
+        formData.append("category", editCategory);
+        formData.append("priceLabel", editPriceLabel);
+        formData.append("description", editDescription);
+        formData.append("file", optimizedFile);
+
+        res = await fetch("/api/gallery", {
+          method: "PATCH",
+          body: formData,
+        });
+      } else {
+        res = await fetch("/api/gallery", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            filename: editingItem.filename,
+            title: editTitle,
+            category: editCategory,
+            priceLabel: editPriceLabel,
+            description: editDescription,
+          }),
+        });
       }
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setEditError(data?.error || "Could not update product details.");
+        return;
+      }
+
+      await refreshDesigns();
+      setUploadMsg({
+        type: "success",
+        text: `"${editTitle.trim() || editingItem.title}" updated successfully!`,
+      });
+      closeEditModal();
+    } catch {
+      setEditError("Network error while updating design. Please try again.");
     } finally {
       setSavingEdit(false);
     }
@@ -876,12 +927,12 @@ export default function AdminDashboardClient({
       {editingItem && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-purple-950/45 p-4 backdrop-blur-sm"
-          onClick={() => setEditingItem(null)}
+          onClick={closeEditModal}
         >
           <form
             onSubmit={handleSaveEdit}
             onClick={(e) => e.stopPropagation()}
-            className="animate-pop-in w-full max-w-md rounded-3xl border-2 border-white bg-white p-6 shadow-2xl"
+            className="animate-pop-in max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl border-2 border-white bg-white p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-[var(--font-quicksand)] text-lg font-bold text-purple-950">
@@ -889,14 +940,46 @@ export default function AdminDashboardClient({
               </h3>
               <button
                 type="button"
-                onClick={() => setEditingItem(null)}
+                onClick={closeEditModal}
                 className="rounded-full p-1.5 text-purple-600 hover:bg-pink-50"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
+            {editError && (
+              <div className="mt-3 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700">
+                {editError}
+              </div>
+            )}
+
             <div className="mt-4 space-y-3">
+              {/* Image preview & optional replacement */}
+              <div className="flex items-center gap-3 rounded-2xl border border-pink-100 bg-pink-50/40 p-3">
+                <img
+                  src={editPreviewUrl || editingItem.imageUrl}
+                  alt={editTitle || editingItem.title}
+                  className="h-16 w-16 shrink-0 rounded-xl object-cover shadow-sm"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-bold text-purple-950">
+                    {editFile ? editFile.name : editingItem.filename}
+                  </p>
+                  <label className="mt-1.5 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-purple-200 bg-white px-3 py-1 text-[11px] font-bold text-purple-800 hover:bg-purple-50">
+                    <UploadCloud className="h-3.5 w-3.5 text-pink-500" />
+                    {editFile ? "Choose Another Photo" : "Replace Photo"}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+                      className="sr-only"
+                      onChange={(e) =>
+                        handleEditFileChange(e.target.files?.[0] || null)
+                      }
+                    />
+                  </label>
+                </div>
+              </div>
+
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase text-purple-900/75">
                   Title
@@ -956,7 +1039,7 @@ export default function AdminDashboardClient({
             <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setEditingItem(null)}
+                onClick={closeEditModal}
                 className="rounded-full border border-purple-200 px-4 py-2 text-xs font-bold text-purple-700"
               >
                 Cancel
@@ -964,7 +1047,7 @@ export default function AdminDashboardClient({
               <button
                 type="submit"
                 disabled={savingEdit}
-                className="rounded-full bg-gradient-to-r from-pink-500 to-purple-600 px-5 py-2 text-xs font-bold text-white shadow-md"
+                className="rounded-full bg-gradient-to-r from-pink-500 to-purple-600 px-5 py-2 text-xs font-bold text-white shadow-md disabled:opacity-60"
               >
                 {savingEdit ? "Saving..." : "Save Changes"}
               </button>

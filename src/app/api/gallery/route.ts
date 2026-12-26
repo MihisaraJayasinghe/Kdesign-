@@ -100,26 +100,86 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    const body = await request.json();
-    const filename = path.basename(String(body?.filename || ""));
+    const contentTypeHeader = request.headers.get("content-type") || "";
+    let filename = "";
+    let title: string | undefined;
+    let rawCategory = "Purse";
+    let priceLabel: string | undefined;
+    let description: string | undefined;
+    let buffer: Buffer | undefined;
+    let originalName: string | undefined;
+    let fileContentType: string | undefined;
+
+    if (contentTypeHeader.includes("multipart/form-data")) {
+      const formData = await request.formData();
+      filename = path.basename(String(formData.get("filename") || ""));
+      if (formData.has("title")) title = String(formData.get("title") || "");
+      rawCategory = String(formData.get("category") || "Purse").trim();
+      if (formData.has("priceLabel")) {
+        priceLabel = String(formData.get("priceLabel") || "");
+      }
+      if (formData.has("description")) {
+        description = String(formData.get("description") || "");
+      }
+
+      const file = formData.get("file");
+      if (file instanceof File && file.size > 0) {
+        if (file.size > MAX_UPLOAD_BYTES) {
+          return NextResponse.json(
+            { error: "Replacement image must be under 4 MB." },
+            { status: 400 }
+          );
+        }
+        if (!isAllowedImageFile(file.name)) {
+          return NextResponse.json(
+            { error: "Allowed formats: PNG, JPG, JPEG, WEBP, GIF, SVG." },
+            { status: 400 }
+          );
+        }
+        buffer = Buffer.from(await file.arrayBuffer());
+        originalName = file.name;
+        fileContentType = file.type || getMimeTypeForFilename(file.name);
+      }
+    } else {
+      const body = await request.json();
+      filename = path.basename(String(body?.filename || ""));
+      if (typeof body?.title === "string") title = body.title;
+      rawCategory = String(body?.category || "Purse").trim();
+      if (typeof body?.priceLabel === "string") priceLabel = body.priceLabel;
+      if (typeof body?.description === "string") description = body.description;
+    }
+
     if (!filename || !isAllowedImageFile(filename)) {
       return NextResponse.json({ error: "Invalid filename" }, { status: 400 });
     }
 
-    const category: DesignCategory = VALID_CATEGORIES.has(body?.category)
-      ? body.category
+    const category: DesignCategory = VALID_CATEGORIES.has(
+      rawCategory as DesignCategory
+    )
+      ? (rawCategory as DesignCategory)
       : "Purse";
 
-    await updateDesignMetadata({
+    const updated = await updateDesignMetadata({
       filename,
-      title: body?.title ? String(body.title) : undefined,
+      title,
       category,
-      priceLabel: body?.priceLabel ? String(body.priceLabel) : undefined,
-      description: body?.description ? String(body.description) : undefined,
+      priceLabel,
+      description,
+      buffer,
+      originalName,
+      contentType: fileContentType,
     });
 
-    return NextResponse.json({ ok: true });
-  } catch {
+    if (!updated) {
+      return NextResponse.json(
+        { error: "Design not found in gallery." },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({ ok: true, design: updated });
+  } catch (err) {
+    console.error("Update failed:", err);
     return NextResponse.json(
       { error: "Failed to update design" },
       { status: 400 }
