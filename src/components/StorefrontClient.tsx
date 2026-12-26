@@ -43,11 +43,9 @@ const FILTER_TABS: { label: string; value: FilterTab }[] = [
 ];
 
 const COLOR_SWATCHES = [
-  "Blush Pink & White",
-  "Lavender Purple & White",
-  "Pink + Purple Ombre",
-  "Cotton Candy Pastel",
-  "Custom Color Mix",
+  "Default",
+"Custom",
+   
 ];
 
 export default function StorefrontClient({
