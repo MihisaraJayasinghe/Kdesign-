@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <defs>
+    <linearGradient id="bg4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f5f3ff"/>
+      <stop offset="55%" stop-color="#fce7f3"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </linearGradient>
+    <linearGradient id="wing1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d8b4fe"/>
+      <stop offset="100%" stop-color="#f472b6"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" rx="40" fill="url(#bg4)"/>
+  <!-- Clasp -->
+  <circle cx="300" cy="120" r="38" fill="none" stroke="#a855f7" stroke-width="10"/>
+  <rect x="288" y="155" width="24" height="46" rx="12" fill="#f9a8d4" stroke="#fff" stroke-width="4"/>
+  <!-- Beaded strand -->
+  <circle cx="300" cy="218" r="16" fill="#fff" stroke="#f472b6" stroke-width="4"/>
+  <circle cx="300" cy="252" r="16" fill="#e9d5ff" stroke="#fff" stroke-width="4"/>
+  <!-- Butterfly charm -->
+  <g transform="translate(300,355)">
+    <path d="M -10 -10 C -95 -105, -165 -30, -110 35 C -75 75, -20 40, -8 10 Z" fill="url(#wing1)" stroke="#fff" stroke-width="6"/>
+    <path d="M 10 -10 C 95 -105, 165 -30, 110 35 C 75 75, 20 40, 8 10 Z" fill="url(#wing1)" stroke="#fff" stroke-width="6"/>
+    <path d="M -8 15 C -95 30, -115 110, -45 105 C -12 102, -5 55, -5 20 Z" fill="#fbcfe8" stroke="#fff" stroke-width="5"/>
+    <path d="M 8 15 C 95 30, 115 110, 45 105 C 12 102, 5 55, 5 20 Z" fill="#fbcfe8" stroke="#fff" stroke-width="5"/>
+    <rect x="-8" y="-32" width="16" height="84" rx="8" fill="#9333ea" stroke="#fff" stroke-width="3"/>
+    <circle cx="-68" cy="-12" r="12" fill="#fff" opacity="0.7"/>
+    <circle cx="68" cy="-12" r="12" fill="#fff" opacity="0.7"/>
+  </g>
+</svg>

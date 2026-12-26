@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <defs>
+    <linearGradient id="bg6" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fdf2f8"/>
+      <stop offset="100%" stop-color="#ede9fe"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" rx="40" fill="url(#bg6)"/>
+  <!-- Keyring + custom name tag -->
+  <circle cx="220" cy="175" r="42" fill="none" stroke="#c084fc" stroke-width="14"/>
+  <circle cx="220" cy="175" r="42" fill="none" stroke="#fff" stroke-width="4"/>
+  <!-- Beaded bracelet/wristlet -->
+  <g fill="#f9a8d4" stroke="#fff" stroke-width="4">
+    <circle cx="155" cy="235" r="18"/>
+    <circle cx="135" cy="280" r="18" fill="#d8b4fe"/>
+    <circle cx="145" cy="328" r="18"/>
+    <circle cx="178" cy="365" r="18" fill="#fff"/>
+    <circle cx="225" cy="375" r="18" fill="#d8b4fe"/>
+  </g>
+  <!-- Acrylic custom name tag -->
+  <rect x="235" y="235" width="235" height="125" rx="34" transform="rotate(-8 350 295)" fill="#fff" stroke="#f472b6" stroke-width="6"/>
+  <text x="352" y="308" text-anchor="middle" transform="rotate(-8 350 295)" font-family="Georgia, serif" font-style="italic" font-weight="bold" font-size="38" fill="#9333ea">Custom</text>
+  <!-- Pom-pom -->
+  <circle cx="385" cy="420" r="56" fill="#f472b6" stroke="#fff" stroke-width="6"/>
+  <circle cx="372" cy="406" r="14" fill="#fbcfe8" opacity="0.8"/>
+</svg>

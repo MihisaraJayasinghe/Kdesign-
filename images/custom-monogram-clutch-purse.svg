@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <defs>
+    <linearGradient id="bg5" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fdf4ff"/>
+      <stop offset="100%" stop-color="#fce7f3"/>
+    </linearGradient>
+    <linearGradient id="clutch" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff"/>
+      <stop offset="100%" stop-color="#fbcfe8"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" rx="40" fill="url(#bg5)"/>
+  <!-- Ribbon wrist loop -->
+  <path d="M 140 280 C 60 210, 85 130, 165 185" fill="none" stroke="#c084fc" stroke-width="18" stroke-linecap="round"/>
+  <!-- Custom embroidered purse / clutch -->
+  <rect x="135" y="210" width="330" height="230" rx="46" fill="url(#clutch)" stroke="#f472b6" stroke-width="6"/>
+  <!-- Envelope flap -->
+  <path d="M 140 245 Q 140 212 180 212 L 420 212 Q 460 212 460 245 L 320 355 Q 300 370 280 355 Z" fill="#f3e8ff" stroke="#d8b4fe" stroke-width="4"/>
+  <!-- Monogram badge -->
+  <circle cx="300" cy="345" r="46" fill="#a855f7" stroke="#fff" stroke-width="6"/>
+  <text x="300" y="360" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-weight="bold" font-size="42" fill="#fff">K</text>
+  <!-- Cute daisies -->
+  <circle cx="205" cy="380" r="14" fill="#fff" stroke="#f472b6" stroke-width="4"/>
+  <circle cx="395" cy="380" r="14" fill="#fff" stroke="#f472b6" stroke-width="4"/>
+  <path d="M 485 180 L 491 196 L 507 202 L 491 208 L 485 224 L 479 208 L 463 202 L 479 196 Z" fill="#ec4899"/>
+</svg>

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#faf5ff"/>
+      <stop offset="50%" stop-color="#f3e8ff"/>
+      <stop offset="100%" stop-color="#fce7f3"/>
+    </linearGradient>
+    <linearGradient id="purse2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#c084fc"/>
+      <stop offset="100%" stop-color="#9333ea"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" rx="40" fill="url(#bg2)"/>
+  <circle cx="480" cy="120" r="45" fill="#fff" opacity="0.65"/>
+  <circle cx="115" cy="465" r="35" fill="#f9a8d4" opacity="0.45"/>
+  <!-- Gold/white handle -->
+  <path d="M 225 235 C 225 145, 375 145, 375 235" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round"/>
+  <path d="M 225 235 C 225 145, 375 145, 375 235" fill="none" stroke="#f472b6" stroke-width="6" stroke-linecap="round"/>
+  <!-- Mini bucket/tote shape -->
+  <path d="M 160 245 Q 160 220 190 220 L 410 220 Q 440 220 440 245 L 420 440 Q 415 470 385 470 L 215 470 Q 185 470 180 440 Z" fill="url(#purse2)"/>
+  <!-- Quilted diagonal lines -->
+  <g stroke="#e9d5ff" stroke-width="2.5" opacity="0.45">
+    <line x1="185" y1="260" x2="365" y2="455"/>
+    <line x1="250" y1="230" x2="415" y2="410"/>
+    <line x1="330" y1="230" x2="430" y2="335"/>
+    <line x1="415" y1="260" x2="235" y2="455"/>
+    <line x1="350" y1="230" x2="185" y2="410"/>
+    <line x1="270" y1="230" x2="175" y2="335"/>
+  </g>
+  <!-- Center flower charm -->
+  <g transform="translate(300,340)">
+    <circle cx="0" cy="-26" r="18" fill="#fbcfe8"/>
+    <circle cx="25" cy="-8" r="18" fill="#fff"/>
+    <circle cx="15" cy="22" r="18" fill="#fbcfe8"/>
+    <circle cx="-15" cy="22" r="18" fill="#fff"/>
+    <circle cx="-25" cy="-8" r="18" fill="#fbcfe8"/>
+    <circle cx="0" cy="0" r="16" fill="#ec4899" stroke="#fff" stroke-width="4"/>
+  </g>
+  <path d="M 118 190 L 123 204 L 137 209 L 123 214 L 118 228 L 113 214 L 99 209 L 113 204 Z" fill="#a855f7"/>
+  <path d="M 485 350 L 491 366 L 507 372 L 491 378 L 485 394 L 479 378 L 463 372 L 479 366 Z" fill="#ec4899"/>
+</svg>

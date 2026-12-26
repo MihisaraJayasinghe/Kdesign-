@@ -1,0 +1,62 @@
+[
+  {
+    "id": "blush-pearl-bow-purse",
+    "filename": "blush-pearl-bow-purse.svg",
+    "title": "Blush Pearl Bow Purse",
+    "category": "Purse",
+    "priceLabel": "Made to Order",
+    "description": "Soft blush pink handmade purse finished with a dainty white bow, lavender pearl clasp, and delicate beaded strap.",
+    "featured": true,
+    "createdAt": "2026-12-12T00:05:00.000Z"
+  },
+  {
+    "id": "lavender-quilted-mini-tote",
+    "filename": "lavender-quilted-mini-tote.svg",
+    "title": "Lavender Quilted Mini Tote",
+    "category": "Purse",
+    "priceLabel": "Handmade Favorite",
+    "description": "Dreamy pastel purple quilted mini purse with a cushioned handle and handmade blossom charm.",
+    "featured": true,
+    "createdAt": "2026-12-12T00:04:00.000Z"
+  },
+  {
+    "id": "pastel-heart-charm-keytag",
+    "filename": "pastel-heart-charm-keytag.svg",
+    "title": "Pastel Heart Charm Keytag",
+    "category": "Keytag",
+    "priceLabel": "Custom Initials Available",
+    "description": "Glossy pink-to-purple ombre heart keytag with sparkle accents and a fluffy lilac tassel.",
+    "featured": true,
+    "createdAt": "2026-12-12T00:03:00.000Z"
+  },
+  {
+    "id": "butterfly-beaded-keytag",
+    "filename": "butterfly-beaded-keytag.svg",
+    "title": "Butterfly Beaded Keytag",
+    "category": "Keytag",
+    "priceLabel": "Made with Love",
+    "description": "Whimsical lavender and rose butterfly keytag strung with pastel pearl beads for keys or bag charms.",
+    "featured": true,
+    "createdAt": "2026-12-12T00:02:00.000Z"
+  },
+  {
+    "id": "custom-monogram-clutch-purse",
+    "filename": "custom-monogram-clutch-purse.svg",
+    "title": "Custom Monogram Clutch Purse",
+    "category": "Custom Design",
+    "priceLabel": "100% Customizable",
+    "description": "Tailored handmade clutch purse featuring your chosen initial, color mix, and ribbon wrist strap.",
+    "featured": true,
+    "createdAt": "2026-12-12T00:01:00.000Z"
+  },
+  {
+    "id": "custom-wristlet-name-keytag",
+    "filename": "custom-wristlet-name-keytag.svg",
+    "title": "Custom Wristlet Name Keytag",
+    "category": "Custom Design",
+    "priceLabel": "Personalized Order",
+    "description": "Beaded pastel wristlet paired with a custom name tag and soft pink pom-pom—crafted specially for you.",
+    "featured": true,
+    "createdAt": "2026-12-12T00:00:00.000Z"
+  }
+]
