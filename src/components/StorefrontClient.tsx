@@ -3,21 +3,31 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  Check,
   CheckCircle2,
+  Clock,
+  Copy,
   Eye,
   Heart,
   Instagram,
   KeyRound,
   Mail,
   MessageCircle,
+  PackageSearch,
   Palette,
+  Search,
   Send,
   ShoppingBag,
   Sparkles,
   Wand2,
   X,
 } from "lucide-react";
-import type { DesignCategory, DesignItem, RequestMode } from "@/lib/gallery";
+import type {
+  CustomInquiry,
+  DesignCategory,
+  DesignItem,
+  RequestMode,
+} from "@/lib/gallery";
 
 interface StorefrontClientProps {
   initialDesigns: DesignItem[];
@@ -65,7 +75,61 @@ export default function StorefrontClient({
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submittedRequestId, setSubmittedRequestId] = useState("");
+  const [copiedRef, setCopiedRef] = useState(false);
   const [submitError, setSubmitError] = useState("");
+
+  // Track Your Request state
+  const [trackRefInput, setTrackRefInput] = useState("");
+  const [tracking, setTracking] = useState(false);
+  const [trackError, setTrackError] = useState("");
+  const [trackedRequest, setTrackedRequest] = useState<CustomInquiry | null>(
+    null
+  );
+
+  const trackRequestByRef = async (refCode: string) => {
+    const cleanRef = refCode.trim();
+    if (!cleanRef) {
+      setTrackError("Please enter your request reference number.");
+      setTrackedRequest(null);
+      return;
+    }
+    setTracking(true);
+    setTrackError("");
+    try {
+      const res = await fetch(
+        `/api/requests/track?ref=${encodeURIComponent(cleanRef)}`
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        setTrackedRequest(null);
+        setTrackError(
+          data?.error || "Could not find a request with that reference number."
+        );
+      } else {
+        setTrackedRequest(data.request);
+      }
+    } catch {
+      setTrackedRequest(null);
+      setTrackError("Network error while looking up your request.");
+    } finally {
+      setTracking(false);
+    }
+  };
+
+  const handleTrackSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await trackRequestByRef(trackRefInput);
+  };
+
+  const handleCopyRef = async (refCode: string) => {
+    try {
+      await navigator.clipboard.writeText(refCode);
+      setCopiedRef(true);
+      setTimeout(() => setCopiedRef(false), 2000);
+    } catch {
+      // Clipboard blocked
+    }
+  };
 
   const filteredDesigns = useMemo(() => {
     if (activeTab === "All") return initialDesigns;
@@ -202,7 +266,7 @@ export default function StorefrontClient({
               </span>
             </div>
 
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <a
                 href="#gallery"
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-pink-500 via-fuchsia-500 to-purple-600 px-7 py-3.5 text-base font-bold text-white shadow-lg shadow-pink-300/60 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-purple-300/60 active:scale-95"
@@ -212,10 +276,17 @@ export default function StorefrontClient({
               </a>
               <a
                 href="#custom"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-purple-200 bg-white px-7 py-3.5 text-base font-bold text-purple-800 shadow-sm transition hover:-translate-y-0.5 hover:border-pink-300 hover:bg-pink-50/70 active:scale-95"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-purple-200 bg-white px-6 py-3.5 text-base font-bold text-purple-800 shadow-sm transition hover:-translate-y-0.5 hover:border-pink-300 hover:bg-pink-50/70 active:scale-95"
               >
                 <Wand2 className="h-5 w-5 text-pink-500" />
-                Request Custom Design
+                Buy / Custom Request
+              </a>
+              <a
+                href="#track"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-pink-200 bg-pink-50/80 px-5 py-3.5 text-sm font-bold text-pink-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-pink-100 active:scale-95"
+              >
+                <PackageSearch className="h-4 w-4" />
+                Track Your Request
               </a>
             </div>
 
@@ -562,7 +633,7 @@ export default function StorefrontClient({
                 onSubmit={handleSubmitInquiry}
                 className="rounded-3xl border border-white bg-white/95 p-5 shadow-lg shadow-pink-100/60 sm:p-7"
               >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h3 className="font-[var(--font-quicksand)] text-xl font-bold text-purple-950">
                       Create Your Request
@@ -571,6 +642,13 @@ export default function StorefrontClient({
                       Buy a design from our gallery or describe your own custom purse/keytag.
                     </p>
                   </div>
+                  <a
+                    href="#track"
+                    className="inline-flex w-fit items-center gap-1.5 rounded-full border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs font-bold text-purple-700 transition hover:bg-purple-100"
+                  >
+                    <PackageSearch className="h-3.5 w-3.5 text-pink-500" />
+                    Track Your Request
+                  </a>
                 </div>
 
                 {/* Request Mode Switcher */}
@@ -604,16 +682,49 @@ export default function StorefrontClient({
                 {submittedRequestId && (
                   <div className="animate-pop-in mt-4 flex items-start gap-3 rounded-2xl border border-pink-200 bg-gradient-to-r from-pink-50 to-purple-50 p-4 text-sm text-purple-950">
                     <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-pink-600" />
-                    <div>
-                      <p className="font-bold">
-                        Request received! Reference:{" "}
-                        <span className="rounded bg-white px-2 py-0.5 text-pink-600">
+                    <div className="flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-bold">
+                          Request saved! Your Reference Number:
+                        </p>
+                        <span className="rounded-lg bg-white px-2.5 py-0.5 font-mono text-sm font-bold text-pink-600 shadow-sm">
                           {submittedRequestId}
                         </span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyRef(submittedRequestId)}
+                          className="inline-flex items-center gap-1 rounded-full border border-pink-200 bg-white px-2.5 py-0.5 text-[11px] font-bold text-purple-800 hover:bg-pink-50"
+                        >
+                          {copiedRef ? (
+                            <>
+                              <Check className="h-3 w-3 text-emerald-600" />
+                              Copied
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3 w-3" />
+                              Copy
+                            </>
+                          )}
+                        </button>
+                      </div>
+                      <p className="mt-1 text-xs text-purple-900/75">
+                        Keep this reference number to check your order progress anytime in Track Your Request.
                       </p>
-                      <p className="mt-0.5 text-xs text-purple-900/75">
-                        Carefully noted with love! We will contact you on your number shortly to confirm your order.
-                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTrackRefInput(submittedRequestId);
+                          trackRequestByRef(submittedRequestId);
+                          document
+                            .getElementById("track")
+                            ?.scrollIntoView({ behavior: "smooth" });
+                        }}
+                        className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-purple-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-purple-700"
+                      >
+                        <PackageSearch className="h-3.5 w-3.5" />
+                        Track This Request Now
+                      </button>
                     </div>
                   </div>
                 )}
@@ -823,6 +934,206 @@ export default function StorefrontClient({
               </form>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* TRACK YOUR REQUEST SECTION */}
+      <section
+        id="track"
+        className="mx-auto max-w-6xl px-4 pb-14 pt-2 sm:px-6 sm:pb-16"
+      >
+        <div className="rounded-[2.25rem] border border-purple-100 bg-white p-6 shadow-xl shadow-pink-100/60 sm:p-9">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+            <div className="max-w-lg">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-pink-50 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-pink-600">
+                <PackageSearch className="h-3.5 w-3.5" />
+                Private Order Lookup
+              </span>
+              <h2 className="mt-3 font-[var(--font-quicksand)] text-2xl font-bold text-purple-950 sm:text-3xl">
+                Track Your Request
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-purple-900/75">
+                Already submitted a buy or custom design request? Enter your
+                reference number (e.g.{" "}
+                <code className="rounded bg-pink-50 px-1.5 py-0.5 font-bold text-pink-600">
+                  REQ-123456AB
+                </code>
+                ) to view your personal order status and full details.
+              </p>
+            </div>
+
+            <form
+              onSubmit={handleTrackSubmit}
+              className="flex w-full flex-col gap-2.5 sm:flex-row lg:max-w-md"
+            >
+              <input
+                type="text"
+                required
+                value={trackRefInput}
+                onChange={(e) => setTrackRefInput(e.target.value)}
+                placeholder="Enter Reference No. (e.g. REQ-...)"
+                className="min-h-12 flex-1 rounded-full border border-pink-200 bg-pink-50/30 px-5 py-2.5 font-mono text-sm font-bold uppercase text-purple-950 outline-none transition focus:border-purple-400 focus:bg-white focus:ring-4 focus:ring-pink-100"
+              />
+              <button
+                type="submit"
+                disabled={tracking}
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-pink-200 transition hover:opacity-95 disabled:opacity-60 active:scale-95"
+              >
+                <Search className="h-4 w-4" />
+                {tracking ? "Checking..." : "Track Request"}
+              </button>
+            </form>
+          </div>
+
+          {trackError && (
+            <div className="animate-pop-in mt-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+              {trackError}
+            </div>
+          )}
+
+          {trackedRequest && (
+            <div className="animate-pop-in mt-6 rounded-3xl border border-purple-100 bg-gradient-to-br from-pink-50/60 via-white to-purple-50/60 p-5 sm:p-7">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-pink-100 pb-4">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="rounded-xl bg-white px-3 py-1 font-mono text-sm font-bold text-pink-600 shadow-sm">
+                    {trackedRequest.id}
+                  </span>
+                  <span className="rounded-full bg-purple-100 px-3 py-1 text-xs font-bold text-purple-800">
+                    {trackedRequest.requestMode}
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+                      trackedRequest.status === "Completed"
+                        ? "bg-emerald-600 text-white"
+                        : trackedRequest.status === "In Progress"
+                        ? "bg-amber-500 text-white"
+                        : "bg-purple-600 text-white"
+                    }`}
+                  >
+                    {trackedRequest.status === "Completed" ? (
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                    ) : (
+                      <Clock className="h-3.5 w-3.5" />
+                    )}
+                    {trackedRequest.status}
+                  </span>
+                </div>
+                <p className="text-xs font-semibold text-purple-900/65">
+                  Submitted:{" "}
+                  {new Date(trackedRequest.createdAt).toLocaleString()}
+                </p>
+              </div>
+
+              {/* 3-Step Visual Progress */}
+              <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-4">
+                {(["Pending", "In Progress", "Completed"] as const).map(
+                  (step, idx) => {
+                    const currentIdx =
+                      trackedRequest.status === "Completed"
+                        ? 2
+                        : trackedRequest.status === "In Progress"
+                        ? 1
+                        : 0;
+                    const reached = idx <= currentIdx;
+                    return (
+                      <div
+                        key={step}
+                        className={`rounded-2xl border p-3 text-center transition ${
+                          reached
+                            ? "border-pink-200 bg-white shadow-sm"
+                            : "border-purple-100/60 bg-white/40 opacity-60"
+                        }`}
+                      >
+                        <div
+                          className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
+                            reached
+                              ? "bg-gradient-to-r from-pink-500 to-purple-500 text-white"
+                              : "bg-purple-100 text-purple-600"
+                          }`}
+                        >
+                          {idx + 1}
+                        </div>
+                        <p className="mt-1.5 text-xs font-bold text-purple-950">
+                          {step}
+                        </p>
+                      </div>
+                    );
+                  }
+                )}
+              </div>
+
+              {/* Full Request Details */}
+              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="rounded-2xl bg-white p-3.5 shadow-sm">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-purple-900/55">
+                    Customer Name
+                  </p>
+                  <p className="mt-0.5 text-sm font-bold text-purple-950">
+                    {trackedRequest.name}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-white p-3.5 shadow-sm">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-purple-900/55">
+                    Phone / Contact
+                  </p>
+                  <p className="mt-0.5 text-sm font-bold text-purple-950">
+                    {trackedRequest.phone}
+                    {trackedRequest.email ? ` • ${trackedRequest.email}` : ""}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-white p-3.5 shadow-sm">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-purple-900/55">
+                    Item &amp; Quantity
+                  </p>
+                  <p className="mt-0.5 text-sm font-bold text-purple-950">
+                    {trackedRequest.itemType} × {trackedRequest.quantity}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-white p-3.5 shadow-sm">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-purple-900/55">
+                    Preferred Colors
+                  </p>
+                  <p className="mt-0.5 text-sm font-bold text-purple-950">
+                    {trackedRequest.preferredColors}
+                  </p>
+                </div>
+              </div>
+
+              {trackedRequest.designName && (
+                <div className="mt-4 flex items-center gap-3 rounded-2xl bg-white p-3.5 shadow-sm">
+                  {(() => {
+                    const matched = initialDesigns.find(
+                      (d) => d.title === trackedRequest.designName
+                    );
+                    return matched ? (
+                      <img
+                        src={matched.imageUrl}
+                        alt={matched.title}
+                        className="h-14 w-14 rounded-xl object-cover"
+                      />
+                    ) : null;
+                  })()}
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-purple-900/55">
+                      Requested Design
+                    </p>
+                    <p className="text-sm font-bold text-pink-600">
+                      {trackedRequest.designName}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-4 rounded-2xl bg-white p-4 shadow-sm">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-purple-900/55">
+                  Design Description / Notes
+                </p>
+                <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-purple-950">
+                  {trackedRequest.message}
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 

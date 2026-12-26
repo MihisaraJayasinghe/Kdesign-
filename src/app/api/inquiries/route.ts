@@ -76,8 +76,9 @@ export async function POST(request: Request) {
 
     const contactSummary = email ? `${phone} • ${email}` : phone;
 
+    const randomSuffix = Math.random().toString(36).slice(2, 4).toUpperCase();
     const inquiry: CustomInquiry = {
-      id: `REQ-${Date.now().toString().slice(-6)}`,
+      id: `REQ-${Date.now().toString().slice(-6)}${randomSuffix}`,
       requestMode,
       name,
       phone,

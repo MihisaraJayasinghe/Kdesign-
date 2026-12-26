@@ -8,6 +8,7 @@ const NAV_LINKS = [
   { href: "/#craft", label: "Craft Story" },
   { href: "/#gallery", label: "Gallery" },
   { href: "/#custom", label: "Custom Orders" },
+  { href: "/#track", label: "Track Request" },
   { href: "/#contact", label: "Contact" },
 ];
 

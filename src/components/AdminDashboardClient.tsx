@@ -32,6 +32,7 @@ interface AdminDashboardClientProps {
   initialDesigns: DesignItem[];
   initialInquiries: CustomInquiry[];
   storageMode: "mongodb" | "local";
+  isVercel?: boolean;
 }
 
 async function optimizeImageForUpload(original: File): Promise<File> {
@@ -104,6 +105,7 @@ export default function AdminDashboardClient({
   initialDesigns,
   initialInquiries,
   storageMode,
+  isVercel = false,
 }: AdminDashboardClientProps) {
   const router = useRouter();
   const [designs, setDesigns] = useState<DesignItem[]>(initialDesigns);
@@ -460,6 +462,13 @@ export default function AdminDashboardClient({
                     </span>{" "}
                     Cloud Storage
                   </>
+                ) : isVercel ? (
+                  <>
+                    <span className="rounded bg-rose-100 px-1.5 py-0.5 text-rose-700">
+                      Vercel Setup Needed:
+                    </span>{" "}
+                    <code className="font-bold">MONGODB_URI</code> Is Not Set
+                  </>
                 ) : (
                   <>
                     Connected to Base{" "}
@@ -476,6 +485,15 @@ export default function AdminDashboardClient({
                     Gallery images, details, and customer requests are stored
                     persistently in MongoDB. Large photos are automatically
                     optimized to crisp HD WebP before upload.
+                  </>
+                ) : isVercel ? (
+                  <>
+                    Your <code className="font-bold">.env</code> file is not
+                    uploaded to GitHub/Vercel. Add{" "}
+                    <code className="font-bold">MONGODB_URI</code> and{" "}
+                    <code className="font-bold">MONGODB_DB_NAME=kcrafts</code>{" "}
+                    in <strong>Vercel → Settings → Environment Variables</strong>
+                    , then <strong>Redeploy</strong>.
                   </>
                 ) : (
                   <>

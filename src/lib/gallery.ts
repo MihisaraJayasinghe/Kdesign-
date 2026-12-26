@@ -53,6 +53,7 @@ export interface CustomInquiry {
   quantity: number;
   message: string;
   createdAt: string;
+  updatedAt?: string;
   status: RequestStatus;
 }
 
@@ -168,6 +169,7 @@ function normalizeInquiry(raw: Partial<CustomInquiry>): CustomInquiry {
     quantity: Number(raw?.quantity) > 0 ? Number(raw.quantity) : 1,
     message: String(raw?.message || ""),
     createdAt: String(raw?.createdAt || new Date().toISOString()),
+    ...(raw?.updatedAt ? { updatedAt: String(raw.updatedAt) } : {}),
     status,
   };
 }
@@ -560,12 +562,30 @@ export async function getDesignImageBinary(
 export async function readInquiries(): Promise<CustomInquiry[]> {
   if (isMongoConfigured()) {
     const db = await getDatabase();
-    const docs = await db
-      .collection<CustomInquiry>("inquiries")
-      .find({}, { projection: { _id: 0 } })
-      .sort({ createdAt: -1 })
-      .toArray();
-    return docs.map(normalizeInquiry);
+    const [reqDocs, legacyDocs] = await Promise.all([
+      db
+        .collection<CustomInquiry>("requests")
+        .find({}, { projection: { _id: 0 } })
+        .sort({ createdAt: -1 })
+        .toArray(),
+      db
+        .collection<CustomInquiry>("inquiries")
+        .find({}, { projection: { _id: 0 } })
+        .sort({ createdAt: -1 })
+        .toArray(),
+    ]);
+    const seen = new Set<string>();
+    const combined: CustomInquiry[] = [];
+    for (const doc of [...reqDocs, ...legacyDocs]) {
+      const normalized = normalizeInquiry(doc);
+      if (!seen.has(normalized.id)) {
+        seen.add(normalized.id);
+        combined.push(normalized);
+      }
+    }
+    return combined.sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
   }
 
   await ensureDirs();
@@ -591,25 +611,57 @@ export async function writeInquiries(inquiries: CustomInquiry[]): Promise<void> 
 export async function createInquiry(inquiry: CustomInquiry): Promise<void> {
   if (isMongoConfigured()) {
     const db = await getDatabase();
-    await db.collection<CustomInquiry>("inquiries").insertOne(inquiry);
+    await db.collection<CustomInquiry>("requests").insertOne(inquiry);
     return;
   }
   const existing = await readInquiries();
   await writeInquiries([inquiry, ...existing]);
 }
 
+export async function findInquiryByReference(
+  reference: string
+): Promise<CustomInquiry | null> {
+  const normalizedRef = reference.trim().toUpperCase();
+  if (!normalizedRef) return null;
+
+  if (isMongoConfigured()) {
+    const db = await getDatabase();
+    const fromRequests = await db
+      .collection<CustomInquiry>("requests")
+      .findOne({ id: normalizedRef }, { projection: { _id: 0 } });
+    if (fromRequests) return normalizeInquiry(fromRequests);
+
+    const fromLegacy = await db
+      .collection<CustomInquiry>("inquiries")
+      .findOne({ id: normalizedRef }, { projection: { _id: 0 } });
+    return fromLegacy ? normalizeInquiry(fromLegacy) : null;
+  }
+
+  const all = await readInquiries();
+  const match = all.find((item) => item.id.toUpperCase() === normalizedRef);
+  return match || null;
+}
+
 export async function setInquiryStatus(
   id: string,
   status: RequestStatus
 ): Promise<void> {
+  const updatedAt = new Date().toISOString();
   if (isMongoConfigured()) {
     const db = await getDatabase();
-    await db.collection("inquiries").updateOne({ id }, { $set: { status } });
+    await Promise.all([
+      db
+        .collection("requests")
+        .updateOne({ id }, { $set: { status, updatedAt } }),
+      db
+        .collection("inquiries")
+        .updateOne({ id }, { $set: { status, updatedAt } }),
+    ]);
     return;
   }
   const existing = await readInquiries();
   const updated = existing.map((item) =>
-    item.id === id ? { ...item, status } : item
+    item.id === id ? { ...item, status, updatedAt } : item
   );
   await writeInquiries(updated);
 }
@@ -617,7 +669,10 @@ export async function setInquiryStatus(
 export async function deleteInquiryById(id: string): Promise<void> {
   if (isMongoConfigured()) {
     const db = await getDatabase();
-    await db.collection("inquiries").deleteOne({ id });
+    await Promise.all([
+      db.collection("requests").deleteOne({ id }),
+      db.collection("inquiries").deleteOne({ id }),
+    ]);
     return;
   }
   const existing = await readInquiries();

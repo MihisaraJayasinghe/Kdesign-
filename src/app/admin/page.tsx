@@ -26,6 +26,7 @@ export default async function AdminPage() {
       initialDesigns={designs}
       initialInquiries={inquiries}
       storageMode={getStorageMode()}
+      isVercel={Boolean(process.env.VERCEL)}
     />
   );
 }
